@@ -1,27 +1,37 @@
 import React, { useState } from 'react';
 import { Alert, SafeAreaView, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { actualizarUsuarioService } from '../services/usuariosService';
 
 export default function ActualizarUsuarioScreen() {
   const usuario = useLocalSearchParams();
   const router = useRouter();
   const [nombre, setNombre] = useState(String(usuario.nombre ?? ''));
   const [edad, setEdad] = useState(String(usuario.edad ?? ''));
+  const [guardando, setGuardando] = useState(false);
 
-  const actualizarUsuario = () => {
+  const actualizarUsuario = async () => {
     if (usuario.id == null || usuario.id === '') {
       Alert.alert('No se pudo actualizar', 'El usuario no tiene un identificador.');
       return;
     }
 
-    router.replace({
-      pathname: '/detalle',
-      params: {
-        id: String(usuario.id),
-        nombre: nombre.trim(),
-        edad: edad.trim(),
-      },
-    });
+    try {
+      setGuardando(true);
+      await actualizarUsuarioService(usuario.id, nombre, edad);
+      router.replace({
+        pathname: '/detalle',
+        params: {
+          id: String(usuario.id),
+          nombre: nombre.trim(),
+          edad: edad.trim(),
+        },
+      });
+    } catch (error) {
+      Alert.alert('Validación', error.message || 'No se pudo actualizar el usuario.');
+    } finally {
+      setGuardando(false);
+    }
   };
 
   return (
@@ -57,11 +67,12 @@ export default function ActualizarUsuarioScreen() {
         />
 
         <Pressable
-          style={styles.boton}
+          style={[styles.boton, guardando && { opacity: 0.7 }]}
+          disabled={guardando}
           onPress={actualizarUsuario}
         >
           <Text style={styles.textoBoton}>
-            Guardar cambios
+            {guardando ? 'Guardando...' : 'Guardar cambios'}
           </Text>
         </Pressable>
 

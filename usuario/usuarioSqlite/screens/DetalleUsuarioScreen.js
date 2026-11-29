@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Alert, SafeAreaView, View, Text, StyleSheet, Pressable, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { eliminarUsuarioService } from '../services/usuariosService';
 
 export default function DetalleUsuarioScreen() {
   const { id, nombre, edad } = useLocalSearchParams();
   const router = useRouter();
   const [modalVisible, setModalVisible] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
 
   const actualizarUsuario = () => {
     router.push({
@@ -18,17 +20,22 @@ export default function DetalleUsuarioScreen() {
     });
   };
 
-  const confirmarEliminacion = () => {
+  const confirmarEliminacion = async () => {
     if (id == null || id === '') {
       Alert.alert('No se pudo eliminar', 'El usuario no tiene un identificador.');
       return;
     }
 
-    router.replace({
-      pathname: '/(tabs)/consulta',
-      params: { eliminarId: String(id) },
-    });
-    setModalVisible(false);
+    try {
+      setEliminando(true);
+      await eliminarUsuarioService(id);
+      setModalVisible(false);
+      router.replace('/(tabs)/consulta');
+    } catch (error) {
+      Alert.alert('Error', error.message || 'No se pudo eliminar el usuario.');
+    } finally {
+      setEliminando(false);
+    }
   };
 
 
@@ -134,11 +141,12 @@ export default function DetalleUsuarioScreen() {
 
               {/* CONFIRMAR ELIMINACIÓN */}
               <Pressable
-                style={styles.botonConfirmar}
+                style={[styles.botonConfirmar, eliminando && { opacity: 0.7 }]}
+                disabled={eliminando}
                 onPress={confirmarEliminacion}
               >
                 <Text style={styles.textoConfirmar}>
-                  Sí, eliminar
+                  {eliminando ? 'Eliminando...' : 'Sí, eliminar'}
                 </Text>
               </Pressable>
 

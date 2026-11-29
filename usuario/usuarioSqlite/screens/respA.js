@@ -9,29 +9,64 @@ import {
   FlatList,
   ActivityIndicator,
   StyleSheet,
+  Alert,
 } from 'react-native';
+import { initDatabase } from './database/database';
+import { crearUsuarioService, listarUsuariosService } from './services/usuariosService';
 
 export default function App() {
 
   // Splash Screen
   const [loading, setLoading] = useState(true);
 
-  // Simulación de guardado
+  // Guardado en SQLite
   const [guardando, setGuardando] = useState(false);
 
   // Inputs
   const [titulo, setTitulo] = useState('');
   const [autor, setAutor] = useState('');
-  const [genero, setGenero] = useState('');
 
-  // Lista de libros
+  // Lista de usuarios desde SQLite
   const [libros, setLibros] = useState([]);
 
-  // Splash de 2 segundos
+  const cargarUsuarios = async () => {
+    const registros = await listarUsuariosService();
+    const adaptados = registros.map((u) => ({
+      id: String(u.id),
+      titulo: u.nombre,
+      autor: String(u.edad),
+    }));
+    setLibros(adaptados);
+  };
+
+  // Splash de 2 segundos + inicialización de SQLite
   useEffect(() => {
-    setTimeout(() => {
-      setLoading(false);
-    }, 2000);
+    let active = true;
+    const iniciar = async () => {
+      try {
+        await initDatabase();
+        const registros = await listarUsuariosService();
+        if (active) {
+          setLibros(
+            registros.map((u) => ({
+              id: String(u.id),
+              titulo: u.nombre,
+              autor: String(u.edad),
+            }))
+          );
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setTimeout(() => {
+          if (active) setLoading(false);
+        }, 2000);
+      }
+    };
+    iniciar();
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Simulación del Splash
@@ -76,43 +111,19 @@ export default function App() {
     );
   }
 
-  const agregarLibro = () => {
-
-    if (
-      titulo.trim() === '' ||
-      autor.trim() === '' 
-    ) {
-
-      alert('Todos los campos son obligatorios.');
-
-      return;
-    }
-
-    // Muestra el indicador
-    setGuardando(true);
-
-    // Espera 4 segundos
-    setTimeout(() => {
-
-      const nuevoLibro = {
-        id: Date.now().toString(),
-        titulo,
-        autor,
-        genero,
-      };
-
-      setLibros([...libros, nuevoLibro]);
-
+  const agregarLibro = async () => {
+    try {
+      setGuardando(true);
+      await crearUsuarioService(titulo, autor);
+      await cargarUsuarios();
       setTitulo('');
       setAutor('');
-      setGenero('');
-
+      Alert.alert('Éxito', 'Usuario guardado correctamente.');
+    } catch (error) {
+      Alert.alert('Validación', error.message);
+    } finally {
       setGuardando(false);
-
-      alert('Usuario guardado correctamente.');
-
-    }, 4000);
-
+    }
   };
 
   return (
@@ -144,8 +155,6 @@ export default function App() {
             value={autor}
             onChangeText={setAutor}
           />
-
-
 
           <Pressable
             disabled={guardando}
@@ -190,7 +199,6 @@ export default function App() {
                 </Text>
 
                 <Text>Edad: {item.autor}</Text>
-
 
               </Pressable>
             )}

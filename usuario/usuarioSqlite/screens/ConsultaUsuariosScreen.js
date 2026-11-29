@@ -1,18 +1,28 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { SafeAreaView, View, Text, FlatList, StyleSheet, Pressable } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { initDatabase } from '../database/database';
+import { listarUsuariosService } from '../services/usuariosService';
 
-const usuariosIniciales = [
-  { id: '1', nombre: 'Ana García', edad: 25 },
-  { id: '2', nombre: 'Carlos López', edad: 30 },
-];
-
-export default function ConsultaUsuariosScreen({ usuarios = usuariosIniciales } = {}) {
-  const { eliminarId } = useLocalSearchParams();
+export default function ConsultaUsuariosScreen() {
+  const [usuarios, setUsuarios] = useState([]);
   const router = useRouter();
-  const usuariosVisibles = eliminarId
-    ? usuarios.filter((usuario) => String(usuario.id) !== String(eliminarId))
-    : usuarios;
+
+  const cargarUsuarios = async () => {
+    try {
+      await initDatabase();
+      const datos = await listarUsuariosService();
+      setUsuarios(datos);
+    } catch (error) {
+      console.error('Error al cargar usuarios:', error);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      cargarUsuarios();
+    }, [])
+  );
 
   const renderTarjeta = ({ item }) => (
     <Pressable
@@ -23,7 +33,7 @@ export default function ConsultaUsuariosScreen({ usuarios = usuariosIniciales } 
         router.push({
           pathname: '/detalle',
           params: {
-            id: item.id,
+            id: String(item.id),
             nombre: item.nombre,
             edad: String(item.edad),
           },
@@ -45,8 +55,8 @@ export default function ConsultaUsuariosScreen({ usuarios = usuariosIniciales } 
       </Text>
 
       <FlatList
-        data={usuariosVisibles}
-        keyExtractor={(item) => item.id}
+        data={usuarios}
+        keyExtractor={(item) => String(item.id)}
         renderItem={renderTarjeta}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20 }}

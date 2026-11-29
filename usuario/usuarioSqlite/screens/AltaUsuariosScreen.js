@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   SafeAreaView,
   Text,
   TextInput,
@@ -7,10 +8,33 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { initDatabase } from '../database/database';
+import { crearUsuarioService } from '../services/usuariosService';
 
 export default function AltaUsuariosScreen() {
   const [nombre, setNombre] = useState('');
   const [edad, setEdad] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    initDatabase().catch(() => {
+      Alert.alert('Error', 'No se pudo inicializar la base de datos SQLite.');
+    });
+  }, []);
+
+  const handleAgregarUsuario = async () => {
+    try {
+      setGuardando(true);
+      await crearUsuarioService(nombre, edad);
+      setNombre('');
+      setEdad('');
+      Alert.alert('Éxito', 'Usuario guardado en SQLite.');
+    } catch (error) {
+      Alert.alert('Validación', error.message);
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -34,9 +58,13 @@ export default function AltaUsuariosScreen() {
           onChangeText={setEdad}
         />
 
-        <Pressable style={styles.boton}>
+        <Pressable
+          style={[styles.boton, guardando && { opacity: 0.7 }]}
+          disabled={guardando}
+          onPress={handleAgregarUsuario}
+        >
           <Text style={styles.textoBoton}>
-            Agregar Usuario
+            {guardando ? 'Guardando...' : 'Agregar Usuario'}
           </Text>
         </Pressable>
       </View>
