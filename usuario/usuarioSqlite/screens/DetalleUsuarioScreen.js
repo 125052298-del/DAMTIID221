@@ -1,24 +1,11 @@
 import React, { useState } from 'react';
 import { Alert, SafeAreaView, View, Text, StyleSheet, Pressable, Modal } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { eliminarUsuarioService } from '../services/usuariosService';
 
-export default function DetalleUsuarioScreen() {
-  const { id, nombre, edad } = useLocalSearchParams();
-  const router = useRouter();
+export default function DetalleUsuarioScreen({ usuario, onActualizar, onEliminado }) {
+  const { id, nombre, edad } = usuario;
   const [modalVisible, setModalVisible] = useState(false);
   const [eliminando, setEliminando] = useState(false);
-
-  const actualizarUsuario = () => {
-    router.push({
-      pathname: '/actualiza',
-      params: {
-        id: String(id ?? ''),
-        nombre: String(nombre ?? ''),
-        edad: String(edad ?? ''),
-      },
-    });
-  };
 
   const confirmarEliminacion = async () => {
     if (id == null || id === '') {
@@ -30,7 +17,7 @@ export default function DetalleUsuarioScreen() {
       setEliminando(true);
       await eliminarUsuarioService(id);
       setModalVisible(false);
-      router.replace('/(tabs)/consulta');
+      onEliminado();
     } catch (error) {
       Alert.alert('Error', error.message || 'No se pudo eliminar el usuario.');
     } finally {
@@ -79,7 +66,7 @@ export default function DetalleUsuarioScreen() {
           {/* BOTÓN ACTUALIZAR */}
           <Pressable
             style={styles.botonActualizar}
-            onPress={actualizarUsuario}
+            onPress={onActualizar}
           >
             <Text style={styles.textoBotonActualizar}>
               Actualizar

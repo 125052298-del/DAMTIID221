@@ -1,12 +1,10 @@
-import React, { useCallback, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SafeAreaView, View, Text, FlatList, StyleSheet, Pressable } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
 import { initDatabase } from '../database/database';
 import { listarUsuariosService } from '../services/usuariosService';
 
-export default function ConsultaUsuariosScreen() {
+export default function ConsultaUsuariosScreen({ onSeleccionarUsuario }) {
   const [usuarios, setUsuarios] = useState([]);
-  const router = useRouter();
 
   const cargarUsuarios = async () => {
     try {
@@ -18,27 +16,16 @@ export default function ConsultaUsuariosScreen() {
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      cargarUsuarios();
-    }, [])
-  );
+  useEffect(() => {
+    cargarUsuarios();
+  }, []);
 
   const renderTarjeta = ({ item }) => (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPresionada]}
       accessibilityRole="button"
       accessibilityLabel={`Ver detalles de ${item.nombre}`}
-      onPress={() =>
-        router.push({
-          pathname: '/detalle',
-          params: {
-            id: String(item.id),
-            nombre: item.nombre,
-            edad: String(item.edad),
-          },
-        })
-      }
+      onPress={() => onSeleccionarUsuario(item)}
     >
       <Text style={styles.nombre}>{item.nombre}</Text>
       <View style={styles.linea} />

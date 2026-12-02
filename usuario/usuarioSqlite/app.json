@@ -1,25 +1,41 @@
 {
   "expo": {
-    "name": "repa2",
+    "name": "Alta de Usuarios",
     "slug": "repa2",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/splash-icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.edgar.repa2"
     },
     "android": {
+      "package": "com.edgar.repa2",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       }
     },
     "plugins": [
-      "expo-router",
       "expo-sqlite",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6cd63303-2d7d-45c3-9260-0cabd07bcaf3"
+      }
+    },
+    "owner": "aza10"
   }
 }

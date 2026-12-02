@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { Alert, SafeAreaView, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import { actualizarUsuarioService } from '../services/usuariosService';
 
-export default function ActualizarUsuarioScreen() {
-  const usuario = useLocalSearchParams();
-  const router = useRouter();
+export default function ActualizarUsuarioScreen({ usuario, onActualizado, onCancelar }) {
   const [nombre, setNombre] = useState(String(usuario.nombre ?? ''));
   const [edad, setEdad] = useState(String(usuario.edad ?? ''));
   const [guardando, setGuardando] = useState(false);
@@ -19,13 +16,10 @@ export default function ActualizarUsuarioScreen() {
     try {
       setGuardando(true);
       await actualizarUsuarioService(usuario.id, nombre, edad);
-      router.replace({
-        pathname: '/detalle',
-        params: {
-          id: String(usuario.id),
-          nombre: nombre.trim(),
-          edad: edad.trim(),
-        },
+      onActualizado({
+        id: usuario.id,
+        nombre: nombre.trim(),
+        edad: edad.trim(),
       });
     } catch (error) {
       Alert.alert('Validación', error.message || 'No se pudo actualizar el usuario.');
@@ -73,6 +67,16 @@ export default function ActualizarUsuarioScreen() {
         >
           <Text style={styles.textoBoton}>
             {guardando ? 'Guardando...' : 'Guardar cambios'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          style={[styles.botonCancelar, guardando && { opacity: 0.7 }]}
+          disabled={guardando}
+          onPress={onCancelar}
+        >
+          <Text style={styles.textoCancelar}>
+            Cancelar
           </Text>
         </Pressable>
 
@@ -133,6 +137,16 @@ const styles = StyleSheet.create({
     color: '#1F2937',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  botonCancelar: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  textoCancelar: {
+    color: '#4B5563',
+    fontSize: 16,
+    fontWeight: '600',
   },
 
 });
